@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>منصة تعليم أكواد الأردوينو</title>
+  <meta name="description" content="منصة تفاعلية لتعلم كتابة أكواد الأردوينو بأسلوب شات ورسائل قصيرة مع كود جاهز للنسخ والتجربة." />
+  <style>
+    :root{
+      --bg: #0f172a;
+      --panel: #0b1224;
+      --panel-2:#111827;
+      --me:#1d4ed8;
+      --them:#374151;
+      --text:#e5e7eb;
+      --accent:#60a5fa;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 70% -10%, #142045 0%, var(--bg) 60%), var(--bg);
+      color:var(--text);
+      font: 16px/1.7 system-ui,"Segoe UI",Tahoma,Arial;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+    .header{
+      position:sticky; top:0;
+      background:rgba(17,24,39,.75);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid #1f2937;
+      padding:12px 16px;
+      z-index:10;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+    }
+    .logo{
+      width:28px; height:28px; border-radius:8px;
+      background:linear-gradient(135deg, var(--me), #1e40af);
+      box-shadow: 0 6px 20px rgba(29,78,216,.4);
+    }
+    .title{margin:0; font-weight:700; letter-spacing:.2px}
+    .subtitle{margin:2px 0 0; font-size:13px; opacity:.8}
+
+    .chat{
+      max-width:900px; margin:0 auto;
+      padding:20px 16px 110px;
+      display:grid; gap:12px;
+    }
+    .msg{
+      width:fit-content; max-width:min(90%,680px);
+      padding:10px 14px; border-radius:var(--radius);
+      border:1px solid rgba(255,255,255,.06);
+      box-shadow: 0 10px 30px rgba(0,0,0,.28);
+      background:var(--panel);
+      opacity:0; transform: translateY(14px) scale(.985);
+      filter: blur(4px);
+      transition:
+        opacity 420ms ease,
+        transform 420ms cubic-bezier(.2,.7,.2,1),
+        filter 420ms ease;
+      will-change: opacity, transform, filter;
+    }
+    .msg.in-view{ opacity:1; transform: translateY(0) scale(1); filter: blur(0) }
+    .from-me{
+      margin-inline-start:auto;
+      background:linear-gradient(180deg, var(--me), #1e40af);
+      color:#fff;
+      border-top-left-radius: 10px; border-top-right-radius: 4px;
+    }
+    .from-them{
+      margin-inline-end:auto;
+      background:linear-gradient(180deg, var(--them), #1f2937);
+      color:#e5e7eb;
+      border-top-left-radius: 4px; border-top-right-radius: 10px;
+    }
+
+    .code{
+      margin-top:8px;
+      background: #0b152e;
+      border:1px solid #1f2b48;
+      border-radius:10px;
+      overflow:hidden;
+    }
+    .code-head{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:8px; padding:8px 10px;
+      background:#0f1b38;
+      border-bottom:1px solid #1f2b48;
+      font-size:13px;
+    }
+    .badge{background:#18264a; color:#9ec1ff; padding:4px 8px; border-radius:6px}
+    .code-body{ position:relative }
+    pre{ margin:0; padding:12px 14px; overflow:auto; color:#d7e3ff }
+    code{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size:13.5px }
+
+    .btns{display:flex; gap:8px}
+    .btn{
+      border:none; padding:6px 10px; border-radius:8px;
+      background:#1d4ed8; color:#fff; font-weight:600; cursor:pointer;
+    }
+    .btn.secondary{ background:#374151 }
+    .btn:active{ transform: translateY(1px) }
+
+    .composer{
+      position:fixed; inset-inline:0; bottom:0;
+      display:flex; gap:8px; padding:10px 12px;
+      background:rgba(17,24,39,.85); backdrop-filter: blur(10px);
+      border-top:1px solid #1f2937;
+    }
+    .composer input{
+      flex:1; padding:10px 12px; border-radius:10px;
+      border:1px solid #1f2937; background:var(--panel-2);
+      color:var(--text); outline:none;
+    }
+    .composer button{ padding:10px 14px; border-radius:10px; border:none; background:var(--me); color:#fff; font-weight:700; cursor:pointer }
+    .composer button:active{ transform: translateY(1px) }
+
+    .lesson-title{
+      font-weight:700; font-size:15px; margin-bottom:6px; color:#a5b4fc
+    }
+
+    /* أسطر ترقيم بسيطة داخل الكود */
+    .lined pre {counter-reset: line}
+    .lined code{ display:block }
+    .lined code span{ display:block }
+    .lined code span::before{
+      counter-increment: line;
+      content: counter(line);
+      display:inline-block; width:2ch; margin-inline-end:10px; color:#7ea2ff; opacity:.7
+    }
+
+    /* حاوية تعليمات خفيفة */
+    .tip{
+      margin-top:8px; font-size:13px; opacity:.85
+    }
+
+    /* تحسين التدرّج عند تحميل صفحة طويلة */
+    .msg:nth-child(1){ transition-delay: 40ms }
+    .msg:nth-child(2){ transition-delay: 80ms }
+    .msg:nth-child(3){ transition-delay: 120ms }
+    .msg:nth-child(4){ transition-delay: 160ms }
+    .msg:nth-child(5){ transition-delay: 200ms }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1 class="title">منصة تعلم أكواد الأردوينو</h1>
+        <p class="subtitle">أسلوب شات تفاعلي، دروس قصيرة، وكود جاهز للنسخ والتجربة</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="chat" id="chat"></main>
+
+  <footer class="composer">
+    <input type="text" id="input" placeholder="اكتب سؤالك أو تعليقك..." />
+    <button id="send">إرسال</button>
+  </footer>
+
+  <script>
+    // محتوى الدروس: رسائل قصيرة + كود أردوينو جاهز
+    const lessons = [
+      {
+        id: 'l1',
+        title: 'تشغيل LED على المخرج 13',
+        messages: [
+          { from: 'them', text: 'أهلاً يا ياسر 👋، هنبدأ بأبسط مشروع: تشغيل LED على المخرج 13.' },
+          { from: 'them', text: 'اقرأ الكود وانسخه وجربه، هتشوف إضاءة متقطعة كل ثانية.' },
+        ],
+        code: `void setup() {
+  pinMode(13, OUTPUT);
+}
+void loop() {
+  digitalWrite(13, HIGH); // تشغيل LED
+  delay(1000);            // انتظر 1 ثانية
+  digitalWrite(13, LOW);  // إطفاء LED
+  delay(1000);            // انتظر 1 ثانية
+}`,
+        tip: 'مخرج 13 غالبًا موصل بـ LED مدمج على معظم لوحات أردوينو أونو.'
+      },
+      {
+        id: 'l2',
+        title: 'زر + LED: اضغط لتشغيل',
+        messages: [
+          { from: 'them', text: 'دلوقتي نضيف زر لتشغيل/إطفاء الـ LED.' },
+          { from: 'them', text: 'وصل الزر على المدخل 2 مع مقاومة سحب داخلي (INPUT_PULLUP).' },
+        ],
+        code: `const int BTN = 2;
+const int LED = 13;
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP); // الزر موصل للأرضي: الضغط = LOW
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  int pressed = digitalRead(BTN) == LOW;
+  digitalWrite(LED, pressed ? HIGH : LOW);
+}`,
+        tip: 'INPUT_PULLUP بتفعّل مقاومة السحب الداخلية، فحالة الزر تكون LOW عند الضغط.'
+      },
+      {
+        id: 'l3',
+        title: 'قراءة حساس حرارة (LM35) وعرضها على السيريال',
+        messages: [
+          { from: 'them', text: 'هنقرأ درجة الحرارة من LM35 على المدخل A0.' },
+          { from: 'them', text: 'كل 500 مللي ثانية هنطبع القراءة بالسيريال.' },
+        ],
+        code: `const int AIN = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(AIN);      // قراءة 10-بت
+  float volts = (raw * 5.0) / 1023.0;
+  float tempC = volts * 100.0;    // LM35 يعطي 10mV لكل 1°C
+  Serial.print("Temp C: ");
+  Serial.println(tempC, 1);
+  delay(500);
+}`,
+        tip: 'تأكد إن مصدر 5V مستقر، واحسب بدقة لو بتستخدم مرجع تناظري مختلف.'
+      },
+      {
+        id: 'l4',
+        title: 'تشغيل موتور DC مع محرك L298N',
+        messages: [
+          { from: 'them', text: 'هنستخدم L298N لتشغيل موتور DC للأمام وللوراء.' },
+          { from: 'them', text: 'وصّل IN1/IN2 على المخارج 8 و9، وENA على 10 لـ PWM.' },
+        ],
+        code: `const int IN1 = 8;
+const int IN2 = 9;
+const int ENA = 10;
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENA, OUTPUT);
+}
+
+void forward(int spd){
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, spd);
+}
+
+void backward(int spd){
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, spd);
+}
+
+void stopMotor(){
+  analogWrite(ENA, 0);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
+
+void loop() {
+  forward(180);  // سرّع للأمام
+  delay(1500);
+  stopMotor();
+  delay(600);
+  backward(160); // ارجع للخلف
+  delay(1500);
+  stopMotor();
+  delay(800);
+}`,
+        tip: 'لا توصل الموتور مباشرة بالأردوينو؛ استخدم مزوّد طاقة منفصل وشارك الأرضي.'
+      },
+      {
+        id: 'l5',
+        title: 'شاشة LCD 16x2 مع مكتبة LiquidCrystal',
+        messages: [
+          { from: 'them', text: 'هنعرض نص على شاشة LCD 16x2 بوصلات 4-بت.' },
+          { from: 'them', text: 'ثبّت التوصيلات: RS=12, E=11, D4=5, D5=4, D6=3, D7=2.' },
+        ],
+        code: `#include <LiquidCrystal.h>
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+
+void setup() {
+  lcd.begin(16, 2);
+  lcd.print("Hello, Yasser!");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print(millis()/1000);
+  delay(250);
+}`,
+        tip: 'اضبط مقاومة الـ Contrast (عادة 10k) بين V0 والأرضي للحصول على وضوح مناسب.'
+      },
+      {
+        id: 'l6',
+        title: 'سيرفو SG90: زاوية تدريجية',
+        messages: [
+          { from: 'them', text: 'نحرك سيرفو من 0 إلى 180 درجة والعكس.' },
+          { from: 'them', text: 'استخدم مكتبة Servo ووصل الإشارة على المخرج 9.' },
+        ],
+        code: `#include <Servo.h>
+Servo s;
+
+void setup() {
+  s.attach(9);
+}
+
+void sweep(int from, int to, int step){
+  if(from < to){
+    for(int a=from; a<=to; a+=step){ s.write(a); delay(15); }
+  }else{
+    for(int a=from; a>=to; a-=step){ s.write(a); delay(15); }
+  }
+}
+
+void loop() {
+  sweep(0, 180, 3);
+  delay(300);
+  sweep(180, 0, 3);
+  delay(300);
+}`,
+        tip: 'غذّي السيرفو بتيار مناسب؛ منفذ 5V على الأردوينو قد لا يكفي لبعض الأحمال.'
+      }
+    ];
+
+    // عناصر الواجهة
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+
+    // مراقبة الظهور للحركة الناعمة
+    const observer = new IntersectionObserver((entries)=>{
+      for(const entry of entries){
+        if(entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, {threshold:.12, rootMargin:'0px 0px -8% 0px'});
+
+    function addMsg(text, from='them'){
+      const el = document.createElement('div');
+      el.className = `msg from-${from}`;
+      el.textContent = text;
+      chat.appendChild(el);
+      observer.observe(el);
+      return el;
+    }
+
+    function addCodeBlock(code, title, tip){
+      const wrap = document.createElement('div');
+      wrap.className = 'msg from-them in-view'; // يظهر فورًا مع الرسالة
+      const head = document.createElement('div');
+      head.className = 'code-head';
+      head.innerHTML = `<span class="badge">كود أردوينو</span><span>${title}</span>`;
+      const btns = document.createElement('div');
+      btns.className = 'btns';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'btn';
+      copyBtn.textContent = 'نسخ الكود';
+      copyBtn.addEventListener('click', ()=>{
+        navigator.clipboard.writeText(code).then(()=>{
+          copyBtn.textContent = 'تم النسخ ✅';
+          setTimeout(()=> copyBtn.textContent = 'نسخ الكود', 1200);
+        });
+      });
+
+      const expandBtn = document.createElement('button');
+      expandBtn.className = 'btn secondary';
+      expandBtn.textContent = 'توسيع/طي';
+      let expanded = true;
+
+      const codeBody = document.createElement('div');
+      codeBody.className = 'code-body';
+      const pre = document.createElement('pre');
+      const codeEl = document.createElement('code');
+      // أسطر مرقمة
+      const numbered = code.split('\n').map(line => `<span>${escapeHTML(line)}</span>`).join('\n');
+      pre.innerHTML = `<code>${numbered}</code>`;
+      codeBody.appendChild(pre);
+
+      expandBtn.addEventListener('click', ()=>{
+        expanded = !expanded;
+        codeBody.style.display = expanded ? 'block' : 'none';
+      });
+
+      btns.appendChild(copyBtn);
+      btns.appendChild(expandBtn);
+      head.appendChild(btns);
+
+      const codeBox = document.createElement('div');
+      codeBox.className = 'code lined';
+      codeBox.appendChild(head);
+      codeBox.appendChild(codeBody);
+
+      wrap.appendChild(codeBox);
+
+      if(tip){
+        const tipEl = document.createElement('div');
+        tipEl.className = 'tip';
+        tipEl.textContent = 'نصيحة: ' + tip;
+        wrap.appendChild(tipEl);
+      }
+
+      chat.appendChild(wrap);
+      observer.observe(wrap);
+      return wrap;
+    }
+
+    function escapeHTML(str){
+      return str.replace(/[&<>"']/g, (ch)=>{
+        switch(ch){
+          case '&': return '&amp;';
+          case '<': return '&lt;';
+          case '>': return '&gt;';
+          case '"': return '&quot;';
+          case "'": return '&#039;';
+        }
+      });
+    }
+
+    // عرض الدروس كحوار
+    function renderLessons(){
+      lessons.forEach((lesson, idx)=>{
+        addMsg(`الدرس ${idx+1}: ${lesson.title}`, 'them');
+        lesson.messages.forEach(m => addMsg(m.text, m.from));
+        addCodeBlock(lesson.code, lesson.title, lesson.tip);
+      });
+      addMsg('جاهز تكمل؟ اكتب سؤالك تحت وسنضيفه للمحادثة.', 'them');
+    }
+
+    // إرسال من صندوق الكتابة
+    function addUserMessage(text){
+      const el = addMsg(text, 'me');
+      el.scrollIntoView({behavior:'smooth', block:'end'});
+      setTimeout(()=>{
+        addMsg('تم استلام رسالتك 👌، جرّب الكود وشوف النتيجة. لو محتاج مساعدة اكتب التفاصيل.', 'them')
+          .scrollIntoView({behavior:'smooth', block:'end'});
+      }, 800);
+    }
+
+    sendBtn.addEventListener('click', ()=>{
+      const t = input.value.trim();
+      if(!t) return;
+      addUserMessage(t);
+      input.value = '';
+    });
+    input.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') sendBtn.click();
+    });
+
+    // بدء العرض
+    renderLessons();
+
+    // تحسين تجربة التمرير عند الإضافة
+    const io = new MutationObserver(()=> {
+      const last = chat.lastElementChild;
+      if(last) last.scrollIntoView({behavior:'smooth', block:'end'});
+    });
+    io.observe(chat, {childList:true});
+
+  </script>
+</body>
+</html>
